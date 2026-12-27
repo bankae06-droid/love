@@ -79,7 +79,6 @@
             min-height: 1.4em;
         }
 
-        /* Курсор печати */
         .cursor {
             display: none;
             width: 7px;
@@ -99,7 +98,6 @@
             50% { opacity: 0; }
         }
 
-        /* Кнопка */
         .secret-btn {
             display: inline-flex;
             align-items: center;
@@ -168,15 +166,13 @@
             justify-content: center;
             align-items: center;
             opacity: 0;
-            transform: scale(0.94);
             pointer-events: none;
-            transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: opacity 0.35s ease;
             padding: 16px;
         }
 
         #heart-screen.visible {
             opacity: 1;
-            transform: scale(1);
             pointer-events: auto;
         }
 
@@ -194,8 +190,8 @@
             text-shadow: 0 0 8px rgba(255, 20, 60, 0.55);
         }
 
-        #heart-screen.visible #heart-container {
-            animation: heartbeat 2.6s ease-in-out infinite 0.75s;
+        #heart-container.beat {
+            animation: heartbeat 2.6s ease-in-out infinite;
         }
 
         .heart-row {
@@ -203,6 +199,8 @@
             justify-content: center;
             align-items: center;
             white-space: nowrap;
+            clip-path: inset(-25% 100% -25% 0);
+            -webkit-clip-path: inset(-25% 100% -25% 0);
         }
 
         .lobe-split {
@@ -212,16 +210,15 @@
 
         @keyframes heartbeat {
             0%, 100% { transform: scale(1); }
-            12% { transform: scale(1.03); }
-            24% { transform: scale(0.99); }
-            36% { transform: scale(1.025); }
+            12% { transform: scale(1.025); }
+            24% { transform: scale(0.995); }
+            36% { transform: scale(1.02); }
             50% { transform: scale(1); }
         }
     </style>
 </head>
 <body>
 
-    <!-- ЭКРАН 1: Терминал -->
     <div id="terminal">
         <div class="sys-line"><span id="line1"></span><span class="cursor" id="cursor1"></span></div>
 
@@ -242,13 +239,11 @@
         <div class="hint">(или просто нажми в любом месте)</div>
     </div>
 
-    <!-- ЭКРАН 2: Сердце из признаний -->
     <div id="heart-screen">
         <div id="heart-container"></div>
     </div>
 
     <script>
-        // Строки сердца с 3-го скриншота
         const heartRows = [
             { left: "Ich liebe dich Ti amo", right: "Σ' αγαπώ Te amo", split: true },
             { left: "愛してる Aku cinta kamu", right: "Anh yêu em Ik hou van jou 사랑해", split: true },
@@ -322,7 +317,7 @@
             }
         }
 
-        // Плавная печать с курсором
+        /* === ПЕЧАТЬ ТЕРМИНАЛА === */
         let typingAborted = false;
         const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -331,7 +326,6 @@
             for (let i = 0; i < text.length; i++) {
                 if (typingAborted) return;
                 el.textContent += text[i];
-                // Пробелы печатаем чуть быстрее для живого ритма
                 await sleep(text[i] === ' ' ? speed * 0.45 : speed);
             }
         }
@@ -348,7 +342,6 @@
             const btn = document.querySelector('.secret-btn');
             const hint = document.querySelector('.hint');
 
-            // Мягкое появление терминала
             await sleep(60);
             terminal.classList.add('show');
             await sleep(260);
@@ -371,39 +364,93 @@
 
             if (typingAborted) return;
 
-            // Плавное появление кнопки и подсказки
             btn.classList.add('show');
             await sleep(160);
             hint.classList.add('show');
         }
 
+        /* === ПЕЧАТЬ СЕРДЕЧКА === */
+        let heartTypingDone = false;
+
+        function finishHeartImmediately() {
+            if (heartTypingDone) return;
+            heartTypingDone = true;
+
+            container.querySelectorAll('.heart-row').forEach(row => {
+                if (row._anim) row._anim.cancel();
+                row.style.clipPath = 'inset(-25% 0 -25% 0)';
+                row.style.webkitClipPath = 'inset(-25% 0 -25% 0)';
+            });
+
+            container.classList.add('beat');
+        }
+
+        function typeHeart() {
+            const rows = Array.from(container.querySelectorAll('.heart-row'));
+            const totalDuration = 1700; // вся печать сердца ~1.7 сек
+            const rowDelay = totalDuration / rows.length;
+            let finished = 0;
+
+            rows.forEach((row, index) => {
+                const textLen = row.textContent.length;
+                const steps = Math.max(4, Math.round(textLen * 0.75));
+                const delay = index * rowDelay * 0.85;
+                const duration = Math.max(110, rowDelay * 1.6);
+
+                const anim = row.animate([
+                    { clipPath: 'inset(-25% 100% -25% 0)' },
+                    { clipPath: 'inset(-25% 0 -25% 0)' }
+                ], {
+                    duration: duration,
+                    delay: delay,
+                    easing: `steps(${steps}, start)`,
+                    fill: 'forwards'
+                });
+
+                row._anim = anim;
+
+                anim.onfinish = () => {
+                    finished++;
+                    if (finished === rows.length && !heartTypingDone) {
+                        heartTypingDone = true;
+                        container.classList.add('beat');
+                    }
+                };
+            });
+        }
+
+        /* === ПЕРЕХОД === */
         let opened = false;
+
         function openSecret() {
-            if (opened) return;
-            opened = true;
-            typingAborted = true;
+            if (!opened) {
+                opened = true;
+                typingAborted = true;
 
-            const terminal = document.getElementById('terminal');
-            const heartScreen = document.getElementById('heart-screen');
+                const terminal = document.getElementById('terminal');
+                const heartScreen = document.getElementById('heart-screen');
 
-            terminal.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
-            terminal.style.opacity = '0';
-            terminal.style.transform = 'scale(0.97)';
+                terminal.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                terminal.style.opacity = '0';
+                terminal.style.transform = 'scale(0.97)';
 
-            setTimeout(() => {
-                terminal.style.display = 'none';
-                heartScreen.classList.add('visible');
-                fitHeartToScreen();
-            }, 380);
+                setTimeout(() => {
+                    terminal.style.display = 'none';
+                    heartScreen.classList.add('visible');
+                    fitHeartToScreen();
+                    typeHeart();
+                }, 350);
+            } else if (!heartTypingDone) {
+                finishHeartImmediately();
+            }
         }
 
         renderHeart();
         window.addEventListener('resize', () => {
-            if (opened) fitHeartToScreen();
+            fitHeartToScreen();
         });
 
         document.addEventListener('click', openSecret);
-
         runIntro();
     </script>
 </body>

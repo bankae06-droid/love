@@ -186,10 +186,11 @@
             color: #d91b38;
             font-family: 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
             font-weight: 500;
-            line-height: 1.38;
+            line-height: 1.48;
             white-space: nowrap;
             width: max-content;
             text-shadow: 0 0 8px rgba(255, 20, 60, 0.55);
+            transform-origin: center center;
         }
 
         #heart-container.beat {
@@ -207,7 +208,7 @@
         }
 
         .lobe-split {
-            width: 1.35em;
+            width: 2.6em;
             display: inline-block;
         }
 
@@ -303,19 +304,17 @@
             fitHeartToScreen();
         }
 
-        // Точный расчёт размера, чтобы сердечко никогда не выходило за рамки
         function fitHeartToScreen() {
             container.style.fontSize = '12px';
 
-            // Принудительный пересчёт layout
             const naturalWidth = container.scrollWidth;
             const naturalHeight = container.scrollHeight;
 
             if (!naturalWidth || !naturalHeight) return;
 
-            // Отступы по краям 8% и 8% сверху/снизу
-            const availableWidth = window.innerWidth * 0.90;
-            const availableHeight = window.innerHeight * 0.90;
+            // Ограничиваем ширину чуть сильнее, чтобы сердце было более вытянутым
+            const availableWidth = Math.min(window.innerWidth * 0.72, 560);
+            const availableHeight = window.innerHeight * 0.88;
 
             const scaleW = availableWidth / naturalWidth;
             const scaleH = availableHeight / naturalHeight;
@@ -377,7 +376,7 @@
             hint.classList.add('show');
         }
 
-        /* === ПЕЧАТЬ СЕРДЕЧКА (замедлено) === */
+        /* === ПЕЧАТЬ СЕРДЕЧКА === */
         let heartTypingDone = false;
 
         function finishHeartImmediately() {
@@ -396,9 +395,8 @@
         function typeHeart() {
             const rows = Array.from(container.querySelectorAll('.heart-row'));
 
-            // Замедленная печать: ~4.2 секунды на всё сердечко
-            const rowDelay = 140;        // задержка между строками (мс)
-            const rowDuration = 420;     // время печати одной строки (мс)
+            const rowDelay = 140;
+            const rowDuration = 420;
 
             let finished = 0;
 

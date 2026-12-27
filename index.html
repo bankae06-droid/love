@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Секретное сообщение</title>
+    
+    <!-- Простая карточка для Telegram без картинки -->
+    <title>открыть</title>
+    <meta property="og:title" content="открыть" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bankae06-droid.github.io/love/" />
+
     <style>
         * {
             box-sizing: border-box;
@@ -312,7 +318,6 @@
 
             if (!naturalWidth || !naturalHeight) return;
 
-            // Ограничиваем ширину чуть сильнее, чтобы сердце было более вытянутым
             const availableWidth = Math.min(window.innerWidth * 0.72, 560);
             const availableHeight = window.innerHeight * 0.88;
 

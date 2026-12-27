@@ -2,122 +2,296 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Секретное сообщение</title>
     <style>
-        body {
-            background-color: #0a0a0a;
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            background-color: #050505;
             color: #e0e0e0;
-            font-family: 'Courier New', monospace;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        body {
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
-            margin: 0;
-            overflow: hidden;
-            text-align: center;
-        }
-        .container {
-            max-width: 600px;
-            padding: 20px;
-        }
-        .system-text {
-            color: #ff4d6d;
-            font-size: 1.2rem;
-            margin-bottom: 5px;
-            text-shadow: 0 0 5px #ff4d6d;
-        }
-        .status-ready {
-            color: #00ff88;
-            font-size: 1.2rem;
-            font-weight: bold;
-            margin-bottom: 30px;
-            text-shadow: 0 0 10px #00ff88;
-        }
-        .secret-text {
-            font-style: italic;
-            margin-bottom: 30px;
-            font-size: 1.1rem;
-            opacity: 0;
-            animation: fadeIn 2s forwards 1s;
-        }
-        .button {
-            background-color: #b3123c;
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            font-size: 1rem;
-            border-radius: 5px;
             cursor: pointer;
-            text-transform: uppercase;
+        }
+
+        /* === ЭКРАН 1: ТЕРМИНАЛ === */
+        #terminal {
+            width: 100%;
+            max-width: 600px;
+            padding: 24px;
+            text-align: left;
+            transition: opacity 0.6s ease;
+        }
+
+        .sys-line {
+            color: #ff2e55;
+            font-size: 15px;
+            letter-spacing: 0.3px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 8px rgba(255, 46, 85, 0.5);
+        }
+
+        .status-line {
+            font-size: 15px;
+            margin-bottom: 28px;
+        }
+
+        .status-label {
+            color: #e0e0e0;
+        }
+
+        .status-ready {
+            color: #00e676;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 230, 118, 0.8);
+            margin-left: 6px;
+        }
+
+        .secret-prompt {
+            color: #d8d8d8;
+            font-style: italic;
+            font-size: 16px;
+            margin-bottom: 22px;
+        }
+
+        .secret-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(180deg, #9c0e31 0%, #7d0624 100%);
+            color: #ffffff;
+            border: 1px solid #d6335f;
+            padding: 14px 22px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: bold;
             letter-spacing: 2px;
-            box-shadow: 0 0 15px rgba(179, 18, 60, 0.6);
-            transition: 0.3s;
-            opacity: 0;
-            animation: fadeIn 1s forwards 2s;
+            border-radius: 3px;
+            box-shadow: 0 0 18px rgba(179, 18, 60, 0.55);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+            animation: pulseBtn 2.4s infinite;
         }
-        .button:hover {
-            background-color: #ff4d6d;
-            box-shadow: 0 0 25px rgba(255, 77, 109, 0.9);
+
+        .secret-btn:active {
+            transform: scale(0.97);
         }
+
+        .lock-icon {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: #ffffff;
+            stroke-width: 2;
+        }
+
         .hint {
-            font-size: 0.8rem;
-            color: #666;
-            margin-top: 15px;
+            margin-top: 16px;
+            font-size: 12px;
+            color: #6e6e6e;
+        }
+
+        @keyframes pulseBtn {
+            0%, 100% { box-shadow: 0 0 14px rgba(179, 18, 60, 0.45); }
+            50% { box-shadow: 0 0 26px rgba(255, 46, 85, 0.85); }
+        }
+
+        /* === ЭКРАН 2: СЕРДЕЧКО === */
+        #heart-screen {
+            position: fixed;
+            inset: 0;
+            background-color: #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             opacity: 0;
-            animation: fadeIn 1s forwards 2.5s;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            padding: 16px;
         }
-        .love-message {
-            display: none;
-            color: #ff4d6d;
-            font-size: 1.1rem;
-            line-height: 1.8;
-            margin-top: 20px;
-            animation: fadeIn 1s forwards;
+
+        #heart-screen.visible {
+            opacity: 1;
+            pointer-events: auto;
         }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+
+        #heart-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #d91b38;
+            font-family: 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+            font-weight: 500;
+            line-height: 1.38;
+            white-space: nowrap;
+            text-shadow: 0 0 8px rgba(255, 20, 60, 0.55);
+            animation: heartbeat 2.6s ease-in-out infinite;
+        }
+
+        .heart-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            white-space: nowrap;
+        }
+
+        .lobe-split {
+            width: 18px;
+            display: inline-block;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            12% { transform: scale(1.03); }
+            24% { transform: scale(0.99); }
+            36% { transform: scale(1.025); }
+            50% { transform: scale(1); }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="system-text">[system] Initializing heart.PROTOCOL_v2.0...</div>
-        <div class="status-ready">[status] READY</div>
-        
-        <div class="secret-text">&gt; Секретное сообщение для тебя, открой его</div>
-        
-        <button class="button" onclick="showSecret()">🔒 СЕКРЕТНОЕ СООБЩЕНИЕ</button>
-        <div class="hint">(или просто нажми в любом месте)</div>
 
-        <div id="loveText" class="love-message">
-            Я тебя люблю ❤️<br>
-            I love you ❤️<br>
-            Je t'aime ❤️<br>
-            Ich liebe dich ❤️<br>
-            Ti amo ❤️<br>
-            사랑해 ❤️<br>
-            ฉันรักเธอ ❤️<br>
-            أحبك ❤️<br>
-            Te amo ❤️<br>
-            Σ' αγαπώ ❤️
+    <!-- ЭКРАН 1: Терминал -->
+    <div id="terminal">
+        <div class="sys-line">[system] Initializing heart.PROTOCOL_v2.0...</div>
+        <div class="status-line">
+            <span class="status-label">[status]</span><span class="status-ready">READY</span>
         </div>
+
+        <div class="secret-prompt">&gt; Секретное сообщение для тебя, открой его</div>
+
+        <button class="secret-btn" type="button">
+            <svg class="lock-icon" viewBox="0 0 24 24">
+                <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            </svg>
+            СЕКРЕТНОЕ СООБЩЕНИЕ
+        </button>
+
+        <div class="hint">(или просто нажми в любом месте)</div>
+    </div>
+
+    <!-- ЭКРАН 2: Сердце из признаний -->
+    <div id="heart-screen">
+        <div id="heart-container"></div>
     </div>
 
     <script>
-        function showSecret() {
-            document.querySelector('.button').style.display = 'none';
-            document.querySelector('.hint').style.display = 'none';
-            document.querySelector('.secret-text').style.display = 'none';
-            document.getElementById('loveText').style.display = 'block';
+        // Точные строки сердца с 3-го скриншота (split: true делает выемку сверху)
+        const heartRows = [
+            { left: "Ich liebe dich Ti amo", right: "Σ' αγαπώ Te amo", split: true },
+            { left: "愛してる Aku cinta kamu", right: "Anh yêu em Ik hou van jou 사랑해", split: true },
+            { left: "ฉันรักเธอ Te amo Je t'aime 사랑해", right: "Seni seviyorum Ti amo 사랑해", split: true },
+            "Jag älskar dig मैं तुमसे प्यार करता हूँ Ich liebe dich Я тебе кохаю Kocham cię Ich liebe dich 我爱你 Anh yêu em Ich liebe dich",
+            "मैं तुमसे प्यार करता हूँ Eu te amo 我爱你 ฉันรักเธอ Te amo Ik hou van jou Seni seviyorum 我爱你",
+            "Я тебя люблю Eu te amo Te amo I love you Я тебя люблю Aku cinta kamu Seni seviyorum",
+            "ฉันรักเธอ Jag älskar dig Ich liebe dich Σ' αγαπώ Ik hou van jou Σ' αγαπώ I love you Eu te amo",
+            "मैं तुमसे प्यार करता हूँ 사랑해 Я тебе кохаю Kocham cię Ich liebe dich 我爱你 Anh yêu em Ich liebe dich",
+            "Я тебе кохаю Я тебя люблю Je t'aime 사랑해 Σ' αγαπώ Ik hou van jou Jag älskar dig",
+            "Je t'aime Te amo Σ' αγαπώ 愛してる 사랑해 Ik hou van jou ฉันรักเธอ Aku cinta kamu 我爱你",
+            "Σ' αγαπώ Jag älskar dig I love you Je t'aime Kocham cię Te amo Eu te amo ฉันรักเธอ",
+            "Seni seviyorum ฉันรักเธอ I love you Aku cinta kamu 사랑해 Je t'aime Ti amo ฉันรักเธอ",
+            "사랑해 Aku cinta kamu Te amo Ti amo Σ' αγαπώ Eu te amo Seni seviyorum",
+            "사랑해 Ti amo Ich liebe dich ฉันรักเธอ Σ' αγαπώ 愛してる Kocham cię",
+            "Я тебе кохаю Te amo 사랑해 Ti amo I love you Eu te amo",
+            "Ti amo 我爱你 Σ' αγαπώ Ich liebe dich Anh yêu em",
+            "Kocham cię Ich liebe dich 愛してる Te amo",
+            "Ik hou van jou Ti amo Anh yêu em",
+            "Ti amo 愛してる Anh yêu em",
+            "Ich liebe dich Ti amo",
+            "Ti amo Je t'aime",
+            "사랑해",
+            "사랑해"
+        ];
+
+        const container = document.getElementById('heart-container');
+
+        function renderHeart() {
+            container.innerHTML = '';
+
+            heartRows.forEach(row => {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'heart-row';
+
+                if (typeof row === 'string') {
+                    rowEl.textContent = row;
+                } else if (row.split) {
+                    const leftSpan = document.createElement('span');
+                    leftSpan.textContent = row.left;
+                    const gapSpan = document.createElement('span');
+                    gapSpan.className = 'lobe-split';
+                    const rightSpan = document.createElement('span');
+                    rightSpan.textContent = row.right;
+
+                    rowEl.appendChild(leftSpan);
+                    rowEl.appendChild(gapSpan);
+                    rowEl.appendChild(rightSpan);
+                }
+
+                container.appendChild(rowEl);
+            });
+
+            fitHeartToScreen();
         }
-        // Позволяет открыть сообщение при клике в любом месте
-        document.body.addEventListener('click', function(e) {
-            if (e.target.tagName !== 'BUTTON') {
-                showSecret();
+
+        function fitHeartToScreen() {
+            // Сброс шрифта для замера
+            container.style.fontSize = '12px';
+
+            const rows = container.querySelectorAll('.heart-row');
+            let maxWidth = 0;
+
+            rows.forEach(r => {
+                if (r.scrollWidth > maxWidth) maxWidth = r.scrollWidth;
+            });
+
+            const availableWidth = Math.min(window.innerWidth * 0.94, 520);
+            if (maxWidth > 0) {
+                const newSize = Math.max(5.5, 12 * (availableWidth / maxWidth));
+                container.style.fontSize = newSize.toFixed(2) + 'px';
             }
+        }
+
+        let opened = false;
+        function openSecret() {
+            if (opened) return;
+            opened = true;
+
+            const terminal = document.getElementById('terminal');
+            const heartScreen = document.getElementById('heart-screen');
+
+            terminal.style.opacity = '0';
+            setTimeout(() => {
+                terminal.style.display = 'none';
+                heartScreen.classList.add('visible');
+                fitHeartToScreen();
+            }, 450);
+        }
+
+        renderHeart();
+        window.addEventListener('resize', () => {
+            if (opened) fitHeartToScreen();
         });
+
+        // Клик в любом месте или по кнопке
+        document.addEventListener('click', openSecret);
     </script>
 </body>
 </html>

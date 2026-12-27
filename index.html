@@ -168,7 +168,8 @@
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.35s ease;
-            padding: 16px;
+            padding: 14px;
+            overflow: hidden;
         }
 
         #heart-screen.visible {
@@ -187,6 +188,7 @@
             font-weight: 500;
             line-height: 1.38;
             white-space: nowrap;
+            width: max-content;
             text-shadow: 0 0 8px rgba(255, 20, 60, 0.55);
         }
 
@@ -199,12 +201,13 @@
             justify-content: center;
             align-items: center;
             white-space: nowrap;
-            clip-path: inset(-25% 100% -25% 0);
-            -webkit-clip-path: inset(-25% 100% -25% 0);
+            width: max-content;
+            clip-path: inset(-30% 100% -30% 0);
+            -webkit-clip-path: inset(-30% 100% -30% 0);
         }
 
         .lobe-split {
-            width: 18px;
+            width: 1.35em;
             display: inline-block;
         }
 
@@ -300,21 +303,26 @@
             fitHeartToScreen();
         }
 
+        // Точный расчёт размера, чтобы сердечко никогда не выходило за рамки
         function fitHeartToScreen() {
             container.style.fontSize = '12px';
 
-            const rows = container.querySelectorAll('.heart-row');
-            let maxWidth = 0;
+            // Принудительный пересчёт layout
+            const naturalWidth = container.scrollWidth;
+            const naturalHeight = container.scrollHeight;
 
-            rows.forEach(r => {
-                if (r.scrollWidth > maxWidth) maxWidth = r.scrollWidth;
-            });
+            if (!naturalWidth || !naturalHeight) return;
 
-            const availableWidth = Math.min(window.innerWidth * 0.94, 520);
-            if (maxWidth > 0) {
-                const newSize = Math.max(5.5, 12 * (availableWidth / maxWidth));
-                container.style.fontSize = newSize.toFixed(2) + 'px';
-            }
+            // Отступы по краям 8% и 8% сверху/снизу
+            const availableWidth = window.innerWidth * 0.90;
+            const availableHeight = window.innerHeight * 0.90;
+
+            const scaleW = availableWidth / naturalWidth;
+            const scaleH = availableHeight / naturalHeight;
+            const scale = Math.min(scaleW, scaleH);
+
+            const newSize = Math.max(3, 12 * scale);
+            container.style.fontSize = newSize.toFixed(2) + 'px';
         }
 
         /* === ПЕЧАТЬ ТЕРМИНАЛА === */
@@ -369,7 +377,7 @@
             hint.classList.add('show');
         }
 
-        /* === ПЕЧАТЬ СЕРДЕЧКА === */
+        /* === ПЕЧАТЬ СЕРДЕЧКА (замедлено) === */
         let heartTypingDone = false;
 
         function finishHeartImmediately() {
@@ -378,8 +386,8 @@
 
             container.querySelectorAll('.heart-row').forEach(row => {
                 if (row._anim) row._anim.cancel();
-                row.style.clipPath = 'inset(-25% 0 -25% 0)';
-                row.style.webkitClipPath = 'inset(-25% 0 -25% 0)';
+                row.style.clipPath = 'inset(-30% 0 -30% 0)';
+                row.style.webkitClipPath = 'inset(-30% 0 -30% 0)';
             });
 
             container.classList.add('beat');
@@ -387,23 +395,25 @@
 
         function typeHeart() {
             const rows = Array.from(container.querySelectorAll('.heart-row'));
-            const totalDuration = 1700; // вся печать сердца ~1.7 сек
-            const rowDelay = totalDuration / rows.length;
+
+            // Замедленная печать: ~4.2 секунды на всё сердечко
+            const rowDelay = 140;        // задержка между строками (мс)
+            const rowDuration = 420;     // время печати одной строки (мс)
+
             let finished = 0;
 
             rows.forEach((row, index) => {
                 const textLen = row.textContent.length;
-                const steps = Math.max(4, Math.round(textLen * 0.75));
-                const delay = index * rowDelay * 0.85;
-                const duration = Math.max(110, rowDelay * 1.6);
+                const steps = Math.max(8, Math.round(textLen * 0.8));
+                const delay = 180 + index * rowDelay;
 
                 const anim = row.animate([
-                    { clipPath: 'inset(-25% 100% -25% 0)' },
-                    { clipPath: 'inset(-25% 0 -25% 0)' }
+                    { clipPath: 'inset(-30% 100% -30% 0)' },
+                    { clipPath: 'inset(-30% 0 -30% 0)' }
                 ], {
-                    duration: duration,
+                    duration: rowDuration,
                     delay: delay,
-                    easing: `steps(${steps}, start)`,
+                    easing: `steps(${steps}, end)`,
                     fill: 'forwards'
                 });
 

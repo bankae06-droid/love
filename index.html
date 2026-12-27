@@ -35,7 +35,14 @@
             max-width: 600px;
             padding: 24px;
             text-align: left;
-            transition: opacity 0.6s ease;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        #terminal.show {
+            opacity: 1;
+            transform: translateY(0);
         }
 
         .sys-line {
@@ -43,12 +50,14 @@
             font-size: 15px;
             letter-spacing: 0.3px;
             margin-bottom: 10px;
+            min-height: 1.4em;
             text-shadow: 0 0 8px rgba(255, 46, 85, 0.5);
         }
 
         .status-line {
             font-size: 15px;
             margin-bottom: 28px;
+            min-height: 1.4em;
         }
 
         .status-label {
@@ -67,8 +76,30 @@
             font-style: italic;
             font-size: 16px;
             margin-bottom: 22px;
+            min-height: 1.4em;
         }
 
+        /* Курсор печати */
+        .cursor {
+            display: none;
+            width: 7px;
+            height: 1.05em;
+            background-color: #ff2e55;
+            margin-left: 4px;
+            vertical-align: -0.15em;
+            box-shadow: 0 0 8px rgba(255, 46, 85, 0.85);
+            animation: blink 0.85s steps(1) infinite;
+        }
+
+        .cursor.active {
+            display: inline-block;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Кнопка */
         .secret-btn {
             display: inline-flex;
             align-items: center;
@@ -84,8 +115,17 @@
             border-radius: 3px;
             box-shadow: 0 0 18px rgba(179, 18, 60, 0.55);
             cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.2s ease;
-            animation: pulseBtn 2.4s infinite;
+            opacity: 0;
+            transform: translateY(10px) scale(0.96);
+            transition: opacity 0.45s ease, transform 0.45s ease, box-shadow 0.2s ease;
+            pointer-events: none;
+        }
+
+        .secret-btn.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            animation: pulseBtn 2.4s infinite 0.45s;
         }
 
         .secret-btn:active {
@@ -104,6 +144,14 @@
             margin-top: 16px;
             font-size: 12px;
             color: #6e6e6e;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        .hint.show {
+            opacity: 1;
+            transform: translateY(0);
         }
 
         @keyframes pulseBtn {
@@ -120,13 +168,15 @@
             justify-content: center;
             align-items: center;
             opacity: 0;
+            transform: scale(0.94);
             pointer-events: none;
-            transition: opacity 0.8s ease;
+            transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
             padding: 16px;
         }
 
         #heart-screen.visible {
             opacity: 1;
+            transform: scale(1);
             pointer-events: auto;
         }
 
@@ -142,7 +192,10 @@
             line-height: 1.38;
             white-space: nowrap;
             text-shadow: 0 0 8px rgba(255, 20, 60, 0.55);
-            animation: heartbeat 2.6s ease-in-out infinite;
+        }
+
+        #heart-screen.visible #heart-container {
+            animation: heartbeat 2.6s ease-in-out infinite 0.75s;
         }
 
         .heart-row {
@@ -170,12 +223,13 @@
 
     <!-- ЭКРАН 1: Терминал -->
     <div id="terminal">
-        <div class="sys-line">[system] Initializing heart.PROTOCOL_v2.0...</div>
+        <div class="sys-line"><span id="line1"></span><span class="cursor" id="cursor1"></span></div>
+
         <div class="status-line">
-            <span class="status-label">[status]</span><span class="status-ready">READY</span>
+            <span class="status-label" id="statusLabel"></span><span class="status-ready" id="statusReady"></span><span class="cursor" id="cursor2"></span>
         </div>
 
-        <div class="secret-prompt">&gt; Секретное сообщение для тебя, открой его</div>
+        <div class="secret-prompt"><span id="line3"></span><span class="cursor" id="cursor3"></span></div>
 
         <button class="secret-btn" type="button">
             <svg class="lock-icon" viewBox="0 0 24 24">
@@ -194,7 +248,7 @@
     </div>
 
     <script>
-        // Точные строки сердца с 3-го скриншота (split: true делает выемку сверху)
+        // Строки сердца с 3-го скриншота
         const heartRows = [
             { left: "Ich liebe dich Ti amo", right: "Σ' αγαπώ Te amo", split: true },
             { left: "愛してる Aku cinta kamu", right: "Anh yêu em Ik hou van jou 사랑해", split: true },
@@ -252,7 +306,6 @@
         }
 
         function fitHeartToScreen() {
-            // Сброс шрифта для замера
             container.style.fontSize = '12px';
 
             const rows = container.querySelectorAll('.heart-row');
@@ -269,20 +322,79 @@
             }
         }
 
+        // Плавная печать с курсором
+        let typingAborted = false;
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        async function typeLine(el, text, cursor, speed = 13) {
+            cursor.classList.add('active');
+            for (let i = 0; i < text.length; i++) {
+                if (typingAborted) return;
+                el.textContent += text[i];
+                // Пробелы печатаем чуть быстрее для живого ритма
+                await sleep(text[i] === ' ' ? speed * 0.45 : speed);
+            }
+        }
+
+        async function runIntro() {
+            const terminal = document.getElementById('terminal');
+            const line1 = document.getElementById('line1');
+            const statusLabel = document.getElementById('statusLabel');
+            const statusReady = document.getElementById('statusReady');
+            const line3 = document.getElementById('line3');
+            const cursor1 = document.getElementById('cursor1');
+            const cursor2 = document.getElementById('cursor2');
+            const cursor3 = document.getElementById('cursor3');
+            const btn = document.querySelector('.secret-btn');
+            const hint = document.querySelector('.hint');
+
+            // Мягкое появление терминала
+            await sleep(60);
+            terminal.classList.add('show');
+            await sleep(260);
+
+            if (typingAborted) return;
+            await typeLine(line1, "[system] Initializing heart.PROTOCOL_v2.0...", cursor1, 12);
+            await sleep(130);
+            cursor1.classList.remove('active');
+
+            if (typingAborted) return;
+            await typeLine(statusLabel, "[status] ", cursor2, 11);
+            await typeLine(statusReady, "READY", cursor2, 20);
+            await sleep(150);
+            cursor2.classList.remove('active');
+
+            if (typingAborted) return;
+            await typeLine(line3, "> Секретное сообщение для тебя, открой его", cursor3, 12);
+            await sleep(110);
+            cursor3.classList.remove('active');
+
+            if (typingAborted) return;
+
+            // Плавное появление кнопки и подсказки
+            btn.classList.add('show');
+            await sleep(160);
+            hint.classList.add('show');
+        }
+
         let opened = false;
         function openSecret() {
             if (opened) return;
             opened = true;
+            typingAborted = true;
 
             const terminal = document.getElementById('terminal');
             const heartScreen = document.getElementById('heart-screen');
 
+            terminal.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
             terminal.style.opacity = '0';
+            terminal.style.transform = 'scale(0.97)';
+
             setTimeout(() => {
                 terminal.style.display = 'none';
                 heartScreen.classList.add('visible');
                 fitHeartToScreen();
-            }, 450);
+            }, 380);
         }
 
         renderHeart();
@@ -290,8 +402,9 @@
             if (opened) fitHeartToScreen();
         });
 
-        // Клик в любом месте или по кнопке
         document.addEventListener('click', openSecret);
+
+        runIntro();
     </script>
 </body>
 </html>
